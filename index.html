@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeuroBrand AI — The Cognitive Design Co-Pilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #04091a;
+    --bg2: #070e22;
+    --cyan: #00d9f5;
+    --violet: #9b5dff;
+    --rose: #ff5fa0;
+    --text: #d8e8f8;
+    --muted: #5a7490;
+    --border: rgba(0,217,245,0.12);
+    --glow-cyan: 0 0 40px rgba(0,217,245,0.25);
+    --glow-violet: 0 0 40px rgba(155,93,255,0.25);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 300;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  /* ── MESH BG ── */
+  .mesh {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .mesh::before {
+    content: '';
+    position: absolute;
+    width: 700px; height: 700px;
+    top: -200px; right: -200px;
+    background: radial-gradient(circle, rgba(155,93,255,0.18) 0%, transparent 70%);
+    animation: drift1 12s ease-in-out infinite alternate;
+  }
+  .mesh::after {
+    content: '';
+    position: absolute;
+    width: 600px; height: 600px;
+    bottom: 10%; left: -150px;
+    background: radial-gradient(circle, rgba(0,217,245,0.13) 0%, transparent 70%);
+    animation: drift2 10s ease-in-out infinite alternate;
+  }
+  @keyframes drift1 { from { transform: translate(0,0) scale(1); } to { transform: translate(40px,60px) scale(1.1); } }
+  @keyframes drift2 { from { transform: translate(0,0) scale(1); } to { transform: translate(-30px,40px) scale(1.08); } }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 60px;
+    background: rgba(4,9,26,0.7);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.18em;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+  .logo span { color: var(--violet); }
+  .nav-links { display: flex; gap: 36px; list-style: none; }
+  .nav-links a {
+    font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); text-decoration: none;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--cyan); }
+  .nav-cta {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px; letter-spacing: 0.12em;
+    background: transparent;
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    padding: 9px 22px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-transform: uppercase;
+  }
+  .nav-cta:hover {
+    background: var(--cyan);
+    color: var(--bg);
+    box-shadow: var(--glow-cyan);
+  }
+
+  /* ── SECTIONS ── */
+  section { position: relative; z-index: 1; }
+
+  /* ── HERO ── */
+  #hero {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 120px 60px 80px;
+    text-align: center;
+  }
+  .hero-inner { max-width: 880px; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--cyan);
+    border: 1px solid rgba(0,217,245,0.3);
+    padding: 6px 16px; margin-bottom: 36px;
+    animation: fadeUp 0.8s ease both;
+  }
+  .badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--cyan);
+    border-radius: 50%;
+    animation: pulse 2s ease infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.4;transform:scale(0.7);} }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(52px, 8vw, 100px);
+    font-weight: 900;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    margin-bottom: 28px;
+    animation: fadeUp 0.8s 0.15s ease both;
+  }
+  h1 em {
+    font-style: italic;
+    background: linear-gradient(90deg, var(--cyan), var(--violet));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: 18px; color: var(--muted); max-width: 580px;
+    margin: 0 auto 50px;
+    animation: fadeUp 0.8s 0.3s ease both;
+  }
+
+  .hero-actions {
+    display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;
+    animation: fadeUp 0.8s 0.45s ease both;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--cyan), var(--violet));
+    color: #fff; border: none;
+    padding: 16px 40px;
+    font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 600;
+    letter-spacing: 0.06em; cursor: pointer;
+    position: relative; overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(155,93,255,0.4); }
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 16px 40px;
+    font-family: 'Outfit', sans-serif; font-size: 14px;
+    cursor: pointer; transition: border-color 0.2s, color 0.2s;
+  }
+  .btn-ghost:hover { border-color: var(--violet); color: var(--violet); }
+
+  /* Score orb */
+  .orb-wrap {
+    margin: 70px auto 0;
+    display: flex; flex-direction: column; align-items: center; gap: 50px;
+    animation: fadeUp 0.8s 0.6s ease both;
+  }
+  .orb {
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: conic-gradient(var(--cyan) 0%, var(--violet) 60%, rgba(255,95,160,0.3) 85%, transparent 100%);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    animation: spin 18s linear infinite;
+    box-shadow: 0 0 80px rgba(0,217,245,0.2), 0 0 40px rgba(155,93,255,0.2);
+  }
+  .orb::before {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border-radius: 50%;
+    background: var(--bg);
+  }
+  .orb-inner {
+    position: relative; z-index: 1;
+    text-align: center;
+  }
+  .orb-score {
+    font-family: 'DM Mono', monospace; font-size: 44px; font-weight: 500;
+    background: linear-gradient(135deg, var(--cyan), var(--violet));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .orb-label { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+  @keyframes spin { from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+
+  .metrics-row {
+    display: flex; gap: 48px; flex-wrap: wrap; justify-content: center;
+  }
+  .metric { text-align: center; }
+  .metric-val {
+    font-family: 'DM Mono', monospace; font-size: 32px;
+    background: linear-gradient(135deg, var(--cyan), var(--violet));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    display: block;
+  }
+  .metric-lbl { font-size: 12px; color: var(--muted); letter-spacing: 0.08em; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── DIVIDER ── */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 0 60px;
+  }
+
+  /* ── PROBLEM ── */
+  #problem { padding: 110px 60px; }
+  .section-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--violet); margin-bottom: 20px;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(36px, 5vw, 60px);
+    font-weight: 700; line-height: 1.1;
+    max-width: 640px; margin-bottom: 24px;
+  }
+  .section-title em { font-style: italic; color: var(--rose); }
+  .section-body { color: var(--muted); max-width: 520px; margin-bottom: 56px; font-size: 17px; }
+
+  .pain-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2px; }
+  .pain-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    padding: 36px 32px;
+    position: relative; overflow: hidden;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .pain-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--violet), var(--cyan));
+    transform: scaleX(0); transform-origin: left;
+    transition: transform 0.4s ease;
+  }
+  .pain-card:hover { background: rgba(155,93,255,0.05); border-color: rgba(155,93,255,0.3); }
+  .pain-card:hover::before { transform: scaleX(1); }
+  .pain-num {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    color: var(--muted); letter-spacing: 0.15em; margin-bottom: 16px;
+  }
+  .pain-title { font-size: 18px; font-weight: 600; margin-bottom: 12px; }
+  .pain-body { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+  /* ── SOLUTION ── */
+  #solution {
+    padding: 110px 60px;
+    background: linear-gradient(180deg, transparent, rgba(155,93,255,0.04), transparent);
+  }
+  .solution-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 80px;
+    align-items: center; max-width: 1100px; margin: 0 auto;
+  }
+  @media(max-width:768px) { .solution-grid { grid-template-columns: 1fr; } }
+
+  .feature-list { display: flex; flex-direction: column; gap: 4px; margin-top: 48px; }
+  .feature-item {
+    display: flex; gap: 20px; align-items: flex-start;
+    padding: 24px 20px;
+    border: 1px solid transparent;
+    transition: border-color 0.3s, background 0.3s;
+    cursor: default;
+  }
+  .feature-item:hover {
+    border-color: var(--border);
+    background: rgba(0,217,245,0.03);
+  }
+  .feat-icon {
+    width: 40px; height: 40px; flex-shrink: 0;
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    background: rgba(0,217,245,0.05);
+  }
+  .feat-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .feat-body { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  /* ── VISUAL PANEL ── */
+  .viz-panel {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    padding: 32px;
+    position: relative;
+  }
+  .viz-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 24px; padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .viz-title { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+  .viz-status {
+    font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.12em;
+    color: var(--cyan); text-transform: uppercase;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .viz-status::before { content: ''; width: 5px; height: 5px; background: var(--cyan); border-radius: 50%; animation: pulse 2s infinite; }
+
+  .canvas-mock {
+    width: 100%; aspect-ratio: 4/3;
+    background: var(--bg2);
+    border: 1px solid rgba(255,255,255,0.05);
+    position: relative; overflow: hidden;
+    margin-bottom: 20px;
+  }
+  /* heatmap blobs */
+  .blob {
+    position: absolute; border-radius: 50%;
+    mix-blend-mode: screen; opacity: 0.6;
+    animation: blobPulse 3s ease-in-out infinite alternate;
+  }
+  .b1 { width: 120px; height: 100px; top: 10%; left: 15%; background: radial-gradient(circle, rgba(0,217,245,0.7), transparent); animation-delay: 0s; }
+  .b2 { width: 90px;  height: 80px;  top: 55%; left: 60%; background: radial-gradient(circle, rgba(155,93,255,0.7), transparent); animation-delay: 0.8s; }
+  .b3 { width: 70px;  height: 60px;  top: 20%; left: 65%; background: radial-gradient(circle, rgba(255,95,160,0.5), transparent); animation-delay: 1.6s; }
+  @keyframes blobPulse { from{transform:scale(1);opacity:0.5;} to{transform:scale(1.2);opacity:0.8;} }
+
+  .canvas-text {
+    position: absolute; bottom: 16px; left: 16px; right: 16px;
+    font-family: 'DM Mono', monospace; font-size: 9px; color: rgba(255,255,255,0.2);
+    letter-spacing: 0.08em;
+  }
+
+  .score-bar-wrap { display: flex; flex-direction: column; gap: 10px; }
+  .score-row { display: flex; align-items: center; gap: 12px; }
+  .score-lbl { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); width: 110px; flex-shrink: 0; }
+  .score-track { flex: 1; height: 4px; background: rgba(255,255,255,0.06); position: relative; }
+  .score-fill {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    background: linear-gradient(90deg, var(--cyan), var(--violet));
+    animation: fillBar 2s 1s ease both;
+  }
+  @keyframes fillBar { from{width:0;} }
+  .score-val { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--cyan); width: 32px; text-align: right; }
+
+  /* ── FORMULA ── */
+  #formula { padding: 80px 60px; text-align: center; }
+  .formula-card {
+    max-width: 680px; margin: 0 auto;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    padding: 56px 60px;
+    position: relative;
+  }
+  .formula-card::before {
+    content: 'SALIENCY MODEL';
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.2em;
+    background: var(--bg); color: var(--muted); padding: 0 14px;
+  }
+  .formula-eq {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(18px, 3vw, 28px);
+    font-style: italic;
+    color: var(--text); margin-bottom: 20px;
+    letter-spacing: 0.02em;
+  }
+  .formula-eq .var-cyan { color: var(--cyan); }
+  .formula-eq .var-violet { color: var(--violet); }
+  .formula-desc { font-size: 14px; color: var(--muted); max-width: 440px; margin: 0 auto; line-height: 1.7; }
+
+  /* ── WORKFLOW ── */
+  #workflow { padding: 110px 60px; }
+  .workflow-steps {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0; margin-top: 60px; max-width: 1000px; margin-left: auto; margin-right: auto;
+    position: relative;
+  }
+  .workflow-steps::before {
+    content: '';
+    position: absolute; top: 28px; left: 10%; right: 10%; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), var(--border), transparent);
+  }
+  .step {
+    display: flex; flex-direction: column; align-items: center;
+    text-align: center; padding: 20px 16px;
+    position: relative;
+  }
+  .step-num {
+    width: 56px; height: 56px;
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace; font-size: 14px;
+    background: var(--bg); position: relative; z-index: 1;
+    margin-bottom: 20px;
+    transition: border-color 0.3s, background 0.3s, color 0.3s;
+    color: var(--muted);
+  }
+  .step:hover .step-num {
+    border-color: var(--cyan);
+    background: rgba(0,217,245,0.08);
+    color: var(--cyan);
+    box-shadow: var(--glow-cyan);
+  }
+  .step-name { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .step-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  /* ── ROADMAP ── */
+  #roadmap {
+    padding: 110px 60px;
+    background: linear-gradient(180deg, transparent, rgba(0,217,245,0.03), transparent);
+  }
+  .roadmap-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 60px; }
+  @media(max-width:700px) { .roadmap-row { grid-template-columns: 1fr; } }
+  .road-card {
+    padding: 44px 36px;
+    background: rgba(255,255,255,0.015);
+    border: 1px solid var(--border);
+    position: relative; overflow: hidden;
+    transition: transform 0.3s;
+  }
+  .road-card:hover { transform: translateY(-4px); }
+  .road-card.active {
+    background: rgba(0,217,245,0.04);
+    border-color: rgba(0,217,245,0.3);
+  }
+  .road-phase {
+    font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 14px;
+  }
+  .road-title { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700; margin-bottom: 16px; }
+  .road-scope { font-size: 14px; color: var(--muted); margin-bottom: 24px; line-height: 1.6; }
+  .road-outcome {
+    font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.1em;
+    color: var(--cyan); text-transform: uppercase;
+    border-top: 1px solid var(--border); padding-top: 16px; margin-top: auto;
+  }
+  .road-glow {
+    position: absolute; top: -40px; right: -40px;
+    width: 120px; height: 120px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,217,245,0.15), transparent);
+    pointer-events: none;
+  }
+
+  /* ── USERS ── */
+  #users { padding: 110px 60px; text-align: center; }
+  .user-cards { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; margin-top: 60px; }
+  .user-card {
+    width: 220px; padding: 36px 24px;
+    background: rgba(255,255,255,0.02); border: 1px solid var(--border);
+    text-align: center; transition: all 0.3s;
+  }
+  .user-card:hover { border-color: var(--violet); box-shadow: var(--glow-violet); }
+  .user-icon { font-size: 32px; margin-bottom: 14px; }
+  .user-title { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  .user-desc { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+  /* ── CTA ── */
+  #cta {
+    padding: 140px 60px;
+    text-align: center; position: relative;
+  }
+  #cta::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(155,93,255,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .cta-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(40px, 6vw, 72px);
+    font-weight: 900; line-height: 1.08;
+    max-width: 700px; margin: 0 auto 28px;
+  }
+  .cta-title em { font-style: italic; background: linear-gradient(90deg,var(--cyan),var(--violet)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+  .cta-sub { color: var(--muted); margin-bottom: 48px; font-size: 17px; }
+  .cta-note { margin-top: 24px; font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); letter-spacing: 0.08em; }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 40px 60px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: gap;
+    font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted);
+    letter-spacing: 0.08em;
+  }
+  footer span { color: var(--cyan); }
+
+  /* ── SCROLL REVEAL ── */
+  .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media(max-width:768px) {
+    nav { padding: 16px 24px; }
+    .nav-links { display: none; }
+    #hero, #problem, #solution, #formula, #workflow, #roadmap, #users, #cta { padding-left: 24px; padding-right: 24px; }
+    footer { padding: 32px 24px; flex-direction: column; gap: 12px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="mesh"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Neuro<span>Brand</span> AI</div>
+  <ul class="nav-links">
+    <li><a href="#problem">Problem</a></li>
+    <li><a href="#solution">Solution</a></li>
+    <li><a href="#workflow">Workflow</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
+  </ul>
+  <button class="nav-cta">Request Access</button>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-inner">
+    <div class="badge">Adobe Express Add-on &nbsp;·&nbsp; Pre-Seed</div>
+    <h1>Design with<br><em>Cognitive Clarity</em></h1>
+    <p class="hero-sub">NeuroBrand AI evaluates whether your design truly aligns with company culture, audience psychology, and communication goals — before you publish.</p>
+    <div class="hero-actions">
+      <button class="btn-primary">View Proposal</button>
+      <button class="btn-ghost">See How It Works</button>
+    </div>
+    <div class="orb-wrap">
+      <div class="orb">
+        <div class="orb-inner">
+          <div class="orb-score">87</div>
+          <div class="orb-label">Alignment</div>
+        </div>
+      </div>
+      <div class="metrics-row">
+        <div class="metric"><span class="metric-val">3×</span><div class="metric-lbl">Faster Approvals</div></div>
+        <div class="metric"><span class="metric-val">↑94%</span><div class="metric-lbl">Brand Consistency</div></div>
+        <div class="metric"><span class="metric-val">↓60%</span><div class="metric-lbl">Revision Cycles</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- PROBLEM -->
+<section id="problem">
+  <div class="section-tag">01 — The Problem</div>
+  <h2 class="section-title">Creative decisions still run on <em>gut feel</em></h2>
+  <p class="section-body">Most organizations publish internal and employer brand assets without any structured review layer. Intuition alone is costing teams time, consistency, and cultural alignment.</p>
+  <div class="pain-cards reveal">
+    <div class="pain-card">
+      <div class="pain-num">001</div>
+      <div class="pain-title">Aesthetic Over Psychology</div>
+      <div class="pain-body">Designers optimize for visual appeal while overlooking the audience psychology embedded in layout, color, and hierarchy.</div>
+    </div>
+    <div class="pain-card">
+      <div class="pain-num">002</div>
+      <div class="pain-title">Cultural Drift</div>
+      <div class="pain-body">Internal campaigns diverge from the company's actual values and tone of voice as teams work independently across departments.</div>
+    </div>
+    <div class="pain-card">
+      <div class="pain-num">003</div>
+      <div class="pain-title">Subjective Reviews</div>
+      <div class="pain-body">Without a shared framework, review cycles become slow, opinionated, and impossible to scale across growing organizations.</div>
+    </div>
+  </div>
+</section>
+
+<!-- SOLUTION -->
+<section id="solution">
+  <div class="solution-grid">
+    <div class="reveal">
+      <div class="section-tag">02 — The Solution</div>
+      <h2 class="section-title">A guided review layer inside Adobe Express</h2>
+      <p class="section-body" style="margin-bottom:0;">NeuroBrand AI introduces structured, repeatable analysis — replacing subjectivity with measurable alignment signals.</p>
+      <div class="feature-list">
+        <div class="feature-item">
+          <div class="feat-icon">🧠</div>
+          <div>
+            <div class="feat-title">Culture Mapper</div>
+            <div class="feat-body">Converts mission statements, values, and brand language into a structured culture profile your designs are scored against.</div>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feat-icon">👥</div>
+          <div>
+            <div class="feat-title">Synthetic Audience Simulation</div>
+            <div class="feat-body">Estimates how different persona types respond to your layout and messaging before a single real person sees it.</div>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feat-icon">🔥</div>
+          <div>
+            <div class="feat-title">Attention Map</div>
+            <div class="feat-body">Highlights canvas regions likely to attract or lose user attention using normalized saliency scoring.</div>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feat-icon">✦</div>
+          <div>
+            <div class="feat-title">Actionable Nudges</div>
+            <div class="feat-body">Targeted suggestions on copy, hierarchy, color balance, and emphasis — each tied to a specific insight, not guesswork.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VISUAL PANEL -->
+    <div class="viz-panel reveal">
+      <div class="viz-header">
+        <div class="viz-title">Neuro-Sync Analysis</div>
+        <div class="viz-status">Live Preview</div>
+      </div>
+      <div class="canvas-mock">
+        <div class="blob b1"></div>
+        <div class="blob b2"></div>
+        <div class="blob b3"></div>
+        <div class="canvas-text">Design canvas · Attention overlay active</div>
+      </div>
+      <div class="score-bar-wrap">
+        <div class="score-row">
+          <div class="score-lbl">Culture Fit</div>
+          <div class="score-track"><div class="score-fill" style="width:87%"></div></div>
+          <div class="score-val">87</div>
+        </div>
+        <div class="score-row">
+          <div class="score-lbl">Attention</div>
+          <div class="score-track"><div class="score-fill" style="width:74%"></div></div>
+          <div class="score-val">74</div>
+        </div>
+        <div class="score-row">
+          <div class="score-lbl">Tone Match</div>
+          <div class="score-track"><div class="score-fill" style="width:91%"></div></div>
+          <div class="score-val">91</div>
+        </div>
+        <div class="score-row">
+          <div class="score-lbl">Hierarchy</div>
+          <div class="score-track"><div class="score-fill" style="width:68%"></div></div>
+          <div class="score-val">68</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FORMULA -->
+<section id="formula">
+  <div class="formula-card reveal">
+    <p class="formula-desc" style="margin-bottom:20px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);">Visual Attention Model</p>
+    <div class="formula-eq">
+      <span class="var-cyan">P(A<sub style="font-size:0.6em">x,y</sub>)</span>
+      &nbsp;=&nbsp;
+      e<sup style="font-size:0.65em"><span class="var-violet">S<sub style="font-size:0.7em">x,y</sub></span></sup>
+      &nbsp;/&nbsp;
+      Σ &nbsp;e<sup style="font-size:0.65em"><span class="var-violet">S<sub style="font-size:0.7em">i,j</sub></span></sup>
+    </div>
+    <p class="formula-desc">A softmax-normalized saliency score computed across every coordinate of the canvas — transforming subjective "eye flow" into an objective, measurable signal for design review.</p>
+  </div>
+</section>
+
+<!-- WORKFLOW -->
+<section id="workflow">
+  <div style="text-align:center;">
+    <div class="section-tag" style="display:inline-block;">03 — How It Works</div>
+    <h2 class="section-title reveal" style="max-width:500px;margin:0 auto 12px;">Six steps from canvas to confidence</h2>
+  </div>
+  <div class="workflow-steps reveal">
+    <div class="step">
+      <div class="step-num">01</div>
+      <div class="step-name">Open Add-on</div>
+      <div class="step-desc">Launch NeuroBrand AI inside Adobe Express</div>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <div class="step-name">Culture Profile</div>
+      <div class="step-desc">Select or define your company's culture baseline</div>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <div class="step-name">Create Design</div>
+      <div class="step-desc">Build your asset using standard Express tools</div>
+    </div>
+    <div class="step">
+      <div class="step-num">04</div>
+      <div class="step-name">Neuro-Sync</div>
+      <div class="step-desc">Run the cognitive alignment analysis</div>
+    </div>
+    <div class="step">
+      <div class="step-num">05</div>
+      <div class="step-name">Read Results</div>
+      <div class="step-desc">Review score, attention map, and targeted nudges</div>
+    </div>
+    <div class="step">
+      <div class="step-num">06</div>
+      <div class="step-name">Apply &amp; Publish</div>
+      <div class="step-desc">Act on improvements manually or one-click</div>
+    </div>
+  </div>
+</section>
+
+<!-- ROADMAP -->
+<section id="roadmap">
+  <div class="section-tag">04 — Roadmap</div>
+  <h2 class="section-title">Built to scale incrementally</h2>
+  <div class="roadmap-row reveal">
+    <div class="road-card active">
+      <div class="road-glow"></div>
+      <div class="road-phase">Phase 01 · MVP</div>
+      <div class="road-title">Foundation</div>
+      <div class="road-scope">Text analysis and basic culture profile scoring. The first usable alignment layer inside Adobe Express.</div>
+      <div class="road-outcome">→ First usable scoring layer</div>
+    </div>
+    <div class="road-card">
+      <div class="road-phase">Phase 02 · Beta</div>
+      <div class="road-title">Diagnostics</div>
+      <div class="road-scope">Heatmaps, synthetic audience feedback, and richer attention modeling for deeper creative insights.</div>
+      <div class="road-outcome">→ Stronger creative diagnostics</div>
+    </div>
+    <div class="road-card">
+      <div class="road-phase">Phase 03 · Enterprise</div>
+      <div class="road-title">Scale</div>
+      <div class="road-scope">Team-specific tuning, workflow automation, and organization-wide deployment across departments.</div>
+      <div class="road-outcome">→ Organization-wide deployment</div>
+    </div>
+  </div>
+</section>
+
+<!-- USERS -->
+<section id="users">
+  <div class="section-tag" style="display:inline-block;">Primary Users</div>
+  <h2 class="section-title reveal" style="margin:0 auto 12px;max-width:560px;">Built for the teams behind the brand</h2>
+  <div class="user-cards reveal">
+    <div class="user-card">
+      <div class="user-icon">🏢</div>
+      <div class="user-title">HR Leaders</div>
+      <div class="user-desc">Ensure hiring and onboarding materials reflect company values with measurable confidence.</div>
+    </div>
+    <div class="user-card">
+      <div class="user-icon">✦</div>
+      <div class="user-title">Employer Branding</div>
+      <div class="user-desc">Produce recruiting creatives that consistently communicate who you are as an employer.</div>
+    </div>
+    <div class="user-card">
+      <div class="user-icon">📣</div>
+      <div class="user-title">Internal Comms</div>
+      <div class="user-desc">Align internal announcements and culture campaigns to a unified tone and visual language.</div>
+    </div>
+    <div class="user-card">
+      <div class="user-icon">🎨</div>
+      <div class="user-title">Designers</div>
+      <div class="user-desc">Get objective feedback on layout effectiveness alongside the creative freedom you already have.</div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <h2 class="cta-title reveal">Publish with <em>confidence,</em> not<br>assumption</h2>
+  <p class="cta-sub reveal">NeuroBrand AI is seeking Adobe Express review partners and early enterprise adopters.</p>
+  <div class="reveal">
+    <button class="btn-primary" style="font-size:15px;padding:18px 52px;">Request Early Access</button>
+  </div>
+  <p class="cta-note reveal" style="margin-top:32px;">Prepared by Tapasya Sharma &nbsp;·&nbsp; Pre-Seed Stage &nbsp;·&nbsp; Adobe Express Add-on</p>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="logo">Neuro<span>Brand</span> AI</div>
+  <div>The Cognitive Design Co-Pilot for Adobe Express</div>
+  <div>© 2025 Tapasya Sharma</div>
+</footer>
+
+<script>
+  // Scroll reveal
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if(e.isIntersecting) { e.target.classList.add('visible'); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // Animated counter for score orb
+  function animateVal(el, target, suffix='') {
+    let start = 0, dur = 1800;
+    const step = ts => {
+      if(!start) start = ts;
+      const prog = Math.min((ts - start) / dur, 1);
+      el.textContent = Math.round(prog * target) + suffix;
+      if(prog < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  setTimeout(() => animateVal(document.querySelector('.orb-score'), 87), 600);
+</script>
+</body>
+</html>
